@@ -46,3 +46,4 @@ for _, s in stints.iterrows():
 # 4. add the driver code and print the first laps
 laps = laps.merge(drivers[["driver_number", "name_acronym"]], on="driver_number", how="left")
 print(laps[["name_acronym", "lap_number", "lap_duration", "compound", "tyre_age"]].head(10))
+
