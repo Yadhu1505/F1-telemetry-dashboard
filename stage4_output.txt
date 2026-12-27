@@ -1,0 +1,38 @@
+VER at Bahrain (Sakhir) 2024  (fuel effect 0.03 s/lap)
+
+Model fitted from this driver's clean laps (a = pace at tyre age 0, w = wear s/lap):
+  HARD    a=93.832  w=+0.091  (18 laps)
+  SOFT    a=94.143  w=+0.073  (34 laps)
+
+Pit stop loss: 25.4 s (median of 2 stops)
+
+Real strategy:
+  SOFT    laps 1-17  (tyres 3 laps old at start)
+  HARD    laps 18-37  (tyres 0 laps old at start)
+  SOFT    laps 38-57  (tyres 0 laps old at start)
+
+Lap by lap, 52 clean laps (predicted - actual):
+  average error  0.466 s   bias -0.000 s   rmse 0.628 s
+
+Total race time:  actual 5505.2 s   simulated 5505.2 s   difference +0.0 s
+  The model was fitted on these same laps, so the total will be close almost by
+  construction. The honest checks are the lap-by-lap error and the leave-one-stint-out test.
+
+Check on laps the model did not see (leave one stint out):
+ stint compound  laps      mae
+     1     SOFT    15 1.053612
+     2     HARD    18      NaN
+     3     SOFT    19 1.171483
+
+What if the pit stops were on different laps? (same tyres, same order)
+  real stops simulated: 5505.2 s
+pit laps       total
+  17, 37 5505.217000
+  17, 35 5505.480850
+  19, 37 5505.480850
+  15, 35 5505.509883
+  19, 39 5505.509883
+
+The simulation leaves out traffic, safety cars, weather and mistakes, so treat the
+what-if results as a comparison between strategies, not a forecast.
+>>>
