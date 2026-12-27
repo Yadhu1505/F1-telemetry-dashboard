@@ -42,8 +42,8 @@ def list_races(year):
     return sessions[["session_key", "label", "date_start"]].reset_index(drop=True)
 
 
-def load_race(session_key):
-    """Return clean, representative laps for every driver, with compound and tyre age."""
+def load_race_full(session_key):
+    """Return (all_laps, clean_laps). all_laps keeps pit laps and slow laps, with pit flags."""
     drivers = pd.DataFrame(get("drivers", session_key=session_key)).drop_duplicates("driver_number")
     laps = pd.DataFrame(get("laps", session_key=session_key))
     stints = pd.DataFrame(get("stints", session_key=session_key))
@@ -64,20 +64,24 @@ def load_race(session_key):
         laps.loc[mask, "stint"] = s["stint_number"]
 
     laps = laps.merge(drivers[["driver_number", "name_acronym"]], on="driver_number")
-    total_laps = laps["lap_number"].max()
+    laps["total_laps"] = laps["lap_number"].max()
+    if "is_pit_out_lap" not in laps.columns:
+        laps["is_pit_out_lap"] = False
+    laps["is_pit_out_lap"] = laps["is_pit_out_lap"].fillna(False).astype(bool)
+    pit_keys = set(zip(pits["driver_number"], pits["lap_number"])) if not pits.empty else set()
+    laps["pit_in"] = [(d, n) in pit_keys for d, n in zip(laps["driver_number"], laps["lap_number"])]
 
     clean = laps.dropna(subset=["lap_duration", "compound"]).copy()
     clean = clean[clean["lap_number"] > 1]  # standing start
-    if "is_pit_out_lap" in clean.columns:
-        clean = clean[clean["is_pit_out_lap"] != True]  # noqa: E712
-    if not pits.empty:
-        pit_keys = set(zip(pits["driver_number"], pits["lap_number"]))
-        keep = [(d, n) not in pit_keys for d, n in zip(clean["driver_number"], clean["lap_number"])]
-        clean = clean[keep]
+    clean = clean[~clean["is_pit_out_lap"] & ~clean["pit_in"]]
     median = clean.groupby("driver_number")["lap_duration"].transform("median")
     clean = clean[clean["lap_duration"] < 1.07 * median]  # drops safety car / slow laps
-    clean["total_laps"] = total_laps
-    return clean.reset_index(drop=True)
+    return laps.reset_index(drop=True), clean.reset_index(drop=True)
+
+
+def load_race(session_key):
+    """Clean, representative laps for every driver, with compound and tyre age."""
+    return load_race_full(session_key)[1]
 
 
 def add_fuel_correction(clean, fuel_per_lap):
